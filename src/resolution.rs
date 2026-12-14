@@ -225,6 +225,15 @@ impl AmbiguousValue {
                 }
 
                 (VariantType::Color3uint8, AmbiguousValue::Array3(value)) => {
+                    for component in value {
+                        if component.fract() != 0.0 || !(0.0..=255.0).contains(&component) {
+                            bail!(
+                                "Invalid value for property {class_name}.{prop_name}. \
+                                 Expected integer RGB components from 0 to 255, got {component}"
+                            );
+                        }
+                    }
+
                     Ok(Color3uint8::new(value[0] as u8, value[1] as u8, value[2] as u8).into())
                 }
 
@@ -469,6 +478,17 @@ mod test {
         for json_value in ["[]", "[163, 162]", "[163, 162, 165, 0]", "\"gray\""] {
             let unresolved: UnresolvedValue = json::from_str(json_value).unwrap();
             assert!(unresolved.resolve("Part", "Color3uint8").is_err());
+        }
+    }
+
+    #[test]
+    fn color3uint8_rejects_invalid_components() {
+        for json_value in ["[-1, 0, 0]", "[0, 256, 0]", "[0, 0, 1.5]"] {
+            let unresolved: UnresolvedValue = json::from_str(json_value).unwrap();
+            assert!(
+                unresolved.resolve("Part", "Color3uint8").is_err(),
+                "accepted {json_value}"
+            );
         }
     }
 
