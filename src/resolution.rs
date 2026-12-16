@@ -466,6 +466,26 @@ mod test {
     }
 
     #[test]
+    fn color3uint8_accepts_whole_valued_floats() {
+        assert_eq!(
+            resolve("Part", "Color3uint8", "[0.0, 1.0, 255.0]"),
+            Variant::Color3uint8(Color3uint8::new(0, 1, 255)),
+        );
+        assert_eq!(
+            resolve("Part", "Color", "[0.0, 0.5, 1.0]"),
+            Variant::Color3(Color3::new(0.0, 0.5, 1.0)),
+        );
+    }
+
+    #[test]
+    fn color3uint8_rejects_non_finite_components() {
+        for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let input = UnresolvedValue::Ambiguous(AmbiguousValue::Array3([0.0, value, 255.0]));
+            assert!(input.resolve("Part", "Color3uint8").is_err());
+        }
+    }
+
+    #[test]
     fn color3uint8_explicit() {
         assert_eq!(
             resolve("Part", "Color3uint8", r#"{"Color3uint8": [163, 162, 165]}"#),
